@@ -1,16 +1,23 @@
 rule "InternetData: @side@_ip"
 when
   has_field("@side@_ip") &&
-  // What isn't an address reads as 0.0.0.0 here. A private address is nobody's to look up.
+  // What isn't an address reads as 0.0.0.0 here. A private or reserved address is nobody's to look up.
   ! cidr_match("0.0.0.0/8", to_ip($message.@side@_ip)) &&
   ! cidr_match("10.0.0.0/8", to_ip($message.@side@_ip)) &&
   ! cidr_match("100.64.0.0/10", to_ip($message.@side@_ip)) &&
   ! cidr_match("127.0.0.0/8", to_ip($message.@side@_ip)) &&
   ! cidr_match("169.254.0.0/16", to_ip($message.@side@_ip)) &&
   ! cidr_match("172.16.0.0/12", to_ip($message.@side@_ip)) &&
+  ! cidr_match("192.0.0.0/24", to_ip($message.@side@_ip)) &&
+  ! cidr_match("192.0.2.0/24", to_ip($message.@side@_ip)) &&
   ! cidr_match("192.168.0.0/16", to_ip($message.@side@_ip)) &&
+  ! cidr_match("198.18.0.0/15", to_ip($message.@side@_ip)) &&
+  ! cidr_match("198.51.100.0/24", to_ip($message.@side@_ip)) &&
+  ! cidr_match("203.0.113.0/24", to_ip($message.@side@_ip)) &&
   ! cidr_match("224.0.0.0/3", to_ip($message.@side@_ip)) &&
   ! cidr_match("::/127", to_ip($message.@side@_ip)) &&
+  ! cidr_match("100::/64", to_ip($message.@side@_ip)) &&
+  ! cidr_match("2001:db8::/32", to_ip($message.@side@_ip)) &&
   ! cidr_match("fc00::/7", to_ip($message.@side@_ip)) &&
   ! cidr_match("fe80::/10", to_ip($message.@side@_ip)) &&
   ! cidr_match("ff00::/8", to_ip($message.@side@_ip))

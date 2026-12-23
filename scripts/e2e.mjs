@@ -47,7 +47,7 @@ const place = {
 };
 const flags = ['vpn', 'tor', 'relay', 'hosting', 'resproxy', 'mobproxy', 'dcproxy', 'ispproxy', 'pubproxy'];
 const answers = {
-    '198.51.100.10': {
+    '185.65.134.1': {
         location: { ...place, latitude: 50.11092, longitude: 8.68213 },
         asn: { asn: 64497, name: 'Example Hosting', type: 'hosting' },
         company: { name: 'Example Hosting', domain: 'example.net', type: 'hosting' },
@@ -58,7 +58,7 @@ const answers = {
         relay: {},
         hosting: { provider: 'example_hosting' },
     },
-    '203.0.113.7': {
+    '81.2.69.142': {
         location: { country: 'NL', country_name: 'The Netherlands', timezone: 'Europe/Amsterdam' },
         asn: { asn: 64498, name: 'Example Telecom' },
         hostname: '',
@@ -68,7 +68,7 @@ const answers = {
         relay: {},
         is_anycast: false,
     },
-    '2001:db8::7': { location: { country: 'SE' }, asn: { asn: 64499, name: 'Example Networks' }, is_tor: true },
+    '2606:4700::1111': { location: { country: 'SE' }, asn: { asn: 64499, name: 'Example Networks' }, is_tor: true },
 };
 const asked = [];
 createServer((req, res) => {
@@ -135,7 +135,7 @@ const found = (query) =>
 const added = (all) =>
     Object.fromEntries(Object.entries(all).filter(([name]) => /^(source|destination)_(ip_|geo_|as_)/.test(name)));
 
-assert.deepEqual(added(await message('a VPN', { source_ip: '198.51.100.10', destination_ip: '10.0.0.1' })), {
+assert.deepEqual(added(await message('a VPN', { source_ip: '185.65.134.1', destination_ip: '10.0.0.1' })), {
     source_geo_country_iso: 'DE',
     source_geo_country: 'Germany',
     source_geo_region: 'Hesse',
@@ -164,7 +164,7 @@ assert.deepEqual(added(await message('a VPN', { source_ip: '198.51.100.10', dest
     source_ip_public_proxy: false,
 });
 // A free key's answer leaves the rest out, so no field says false of what it never looked at.
-assert.deepEqual(added(await message('a free key', { destination_ip: '203.0.113.7' })), {
+assert.deepEqual(added(await message('a free key', { destination_ip: '81.2.69.142' })), {
     destination_geo_country_iso: 'NL',
     destination_geo_country: 'The Netherlands',
     destination_geo_timezone: 'Europe/Amsterdam',
@@ -173,7 +173,7 @@ assert.deepEqual(added(await message('a free key', { destination_ip: '203.0.113.
     destination_ip_tor: false,
     destination_ip_relay: false,
 });
-assert.equal((await message('IPv6', { source_ip: '2001:db8::7' })).source_ip_tor, true);
+assert.equal((await message('IPv6', { source_ip: '2606:4700::1111' })).source_ip_tor, true);
 assert.equal((await found('source_ip_vpn:true AND source_as_number:[64496 TO 64497]')).message, 'a VPN');
 
 // Nothing but the address goes out, once for each, and none for one that is private or no address.
@@ -183,16 +183,20 @@ for (const source_ip of [
     '127.0.0.1',
     '100.64.0.1',
     '169.254.1.1',
+    '198.18.5.9',
+    '203.0.113.7',
+    '255.255.255.255',
     'fe80::1',
     '::1',
     'fd00::1',
+    '2001:db8::7',
     'nonsense',
     '',
 ]) {
     assert.deepEqual(added(await message(`private ${source_ip}.`, { source_ip })), {}, source_ip);
 }
-await message('again', { source_ip: '198.51.100.10' });
-assert.deepEqual(asked.map(({ ip }) => ip).sort(), ['198.51.100.10', '2001:db8::7', '203.0.113.7']);
+await message('again', { source_ip: '185.65.134.1' });
+assert.deepEqual(asked.map(({ ip }) => ip).sort(), ['185.65.134.1', '2606:4700::1111', '81.2.69.142']);
 const {
     'user-agent': agent,
     'x-api-key': key,
@@ -210,7 +214,7 @@ assert.deepEqual(
 // A spent quota adds nothing and holds nothing up, and Graylog remembers it for as long as it was told.
 asked.length = 0;
 for (const name of ['refused', 'refused again']) {
-    assert.deepEqual(added(await message(name, { source_ip: '192.0.2.1' })), {});
+    assert.deepEqual(added(await message(name, { source_ip: '8.8.4.4' })), {});
 }
 assert.equal(asked.length, 1);
 
@@ -235,6 +239,24 @@ assert.deepEqual(
     [network.asn_numeric, network.name, network.type, network.domain],
     [64497, 'Example Hosting', 'hosting', 'example.net'],
 );
+
+// Graylog has no upgrade of a pack in place: installing the next revision beside the one in use fails, and leaves that
+// one working.
+const next = structuredClone(pack);
+next.rev += 1;
+for (const { type, data } of next.entities) {
+    if (type.name === 'url_allowlist_entry') {
+        data.id = data.id.replace(/\d{4}$/, String(next.rev).padStart(4, '0'));
+    } else if (type.name === 'pipeline_rule') {
+        data.source['@value'] = data.source['@value'].replace('\nend', '\n  // The next revision.\nend');
+    }
+}
+await call('POST', 'system/content_packs', next);
+const beside = install.replace(/\d+\/installations$/, `${next.rev}/installations`);
+const refused = await call('POST', beside, { entity: request, share_request: null }).then(() => false, () => true);
+assert.equal(refused, true, 'a second installation went through: the README says to uninstall first');
+answers['9.9.9.9'] = answers['185.65.134.1'];
+assert.equal((await message('after it', { source_ip: '9.9.9.9' })).source_ip_vpn, true);
 
 const installed = (await call('GET', `system/content_packs/${pack.id}/installations`)).installations[0];
 await call('DELETE', `system/content_packs/${pack.id}/installations/${installed._id}`);

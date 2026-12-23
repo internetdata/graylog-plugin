@@ -86,7 +86,9 @@ const pack = {
     ],
     entities: [
         entity('url_allowlist_entry', ids.allowed, {
-            id: ids.allowed,
+            // One of its own for each revision: Graylog removes it by this ID when an installation fails, and an
+            // installation of a revision beside the one in use does.
+            id: `${ids.allowed.slice(0, -4)}${String(brand.rev).padStart(4, '0')}`,
             type: 'regex',
             title: `${brand.title} API`,
             value: `^${api.replaceAll('.', '\\.')}/[^/?#]+$`,

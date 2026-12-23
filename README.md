@@ -49,6 +49,12 @@ Search for them as for any other: `source_ip_tor:true`, or `source_as_number:393
 
 **To enrich another field**, open the rule **InternetData: source_ip**, copy it, and change `source_ip` in it to your field and the names it sets to yours. Then add the copy to the pipeline's first stage.
 
+## Upgrading, and another key
+
+Graylog doesn't upgrade a content pack in place, and refuses a second installation beside the first. Uninstall the one you have, on its page under **System** > **Content Packs**, then upload and install the new one, and do steps 4 and 5 again.
+
+To change the key alone, edit the **InternetData** data adapter, where it is the value of the `X-Api-Key` header.
+
 ## Costs and failures
 
 Graylog keeps an address's answer for a day, on each node, for up to 100,000 addresses. Private and reserved addresses are never looked up. So a lookup is one address, once a day, for each Graylog node, however many messages name it.
@@ -77,7 +83,7 @@ curl -fsSL -o /etc/graylog/ip_asn_v1.mmdb.tmp \
   mv /etc/graylog/ip_asn_v1.mmdb.tmp /etc/graylog/ip_asn_v1.mmdb
 ```
 
-3. Create a lookup table named `internetdata-asn` on a **Geo IP** data adapter with that path, the database type **IPinfo ASN database**, and **Refresh file** on.
+3. Create a lookup table named `internetdata-asn`, on a data adapter of the type **Geo IP - MaxMind™ or IPinfo Databases** with that path, the database type **IPinfo ASN database**, and **Refresh file** on.
 4. Use it in a pipeline rule:
 
 ```
