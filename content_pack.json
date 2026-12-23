@@ -1,0 +1,300 @@
+{
+  "v": "1",
+  "id": "c0c2a7d4-6f0e-4b0a-9a53-5d1c0e7b1f10",
+  "rev": 1,
+  "name": "InternetData IP enrichment",
+  "summary": "Adds what InternetData knows of source_ip and destination_ip to your messages.",
+  "description": "Looks up `source_ip` and `destination_ip` with the [InternetData](https://internetdata.io) API, once a day for\neach address, and adds where the address is, its network and company, its abuse contact, and whether it's a\nVPN, a proxy, a Tor node, a privacy relay or hosting. The location and the network go into the fields that\nGraylog's own Geo-Location processor writes.\n\nAfter you install it, set the data adapter's **Custom Error TTL**, and connect the\n**InternetData** pipeline to your streams. Nothing is looked up before that.\n\nVersion 1.0.0. Your plan decides which fields are answered:\nsee https://github.com/internetdata/graylog-plugin.",
+  "vendor": "InternetData",
+  "url": "https://github.com/internetdata/graylog-plugin",
+  "parameters": [
+    {
+      "name": "INTERNETDATA_API_KEY",
+      "title": "InternetData API key",
+      "description": "Create one at https://app.internetdata.io. A free key, with no card, works.",
+      "type": "string",
+      "default_value": null
+    }
+  ],
+  "entities": [
+    {
+      "v": "1",
+      "type": {
+        "name": "url_allowlist_entry",
+        "version": "1"
+      },
+      "id": "3f7a4f5e-0b5c-4c9d-8f43-92b8f3b9a104",
+      "data": {
+        "id": "3f7a4f5e-0b5c-4c9d-8f43-92b8f3b9a104",
+        "type": "regex",
+        "title": "InternetData API",
+        "value": "^https://api\\.internetdata\\.io/[^/?#]+$"
+      },
+      "constraints": [
+        {
+          "type": "server-version",
+          "version": ">=7.0.0"
+        }
+      ]
+    },
+    {
+      "v": "1",
+      "type": {
+        "name": "lookup_adapter",
+        "version": "1"
+      },
+      "id": "3f7a4f5e-0b5c-4c9d-8f43-92b8f3b9a101",
+      "data": {
+        "_scope": {
+          "@type": "string",
+          "@value": "DEFAULT"
+        },
+        "name": {
+          "@type": "string",
+          "@value": "internetdata"
+        },
+        "title": {
+          "@type": "string",
+          "@value": "InternetData"
+        },
+        "description": {
+          "@type": "string",
+          "@value": "Everything the InternetData API answers of an address."
+        },
+        "configuration": {
+          "type": {
+            "@type": "string",
+            "@value": "httpjsonpath"
+          },
+          "url": {
+            "@type": "string",
+            "@value": "https://api.internetdata.io/${key}"
+          },
+          "single_value_jsonpath": {
+            "@type": "string",
+            "@value": "$.ip"
+          },
+          "multi_value_jsonpath": {
+            "@type": "string",
+            "@value": "$"
+          },
+          "user_agent": {
+            "@type": "string",
+            "@value": "internetdata-graylog/1.0.0"
+          },
+          "headers": {
+            "X-Api-Key": {
+              "@type": "parameter",
+              "@value": "INTERNETDATA_API_KEY"
+            }
+          }
+        }
+      },
+      "constraints": [
+        {
+          "type": "server-version",
+          "version": ">=7.0.0"
+        }
+      ]
+    },
+    {
+      "v": "1",
+      "type": {
+        "name": "lookup_cache",
+        "version": "1"
+      },
+      "id": "3f7a4f5e-0b5c-4c9d-8f43-92b8f3b9a102",
+      "data": {
+        "_scope": {
+          "@type": "string",
+          "@value": "DEFAULT"
+        },
+        "name": {
+          "@type": "string",
+          "@value": "internetdata"
+        },
+        "title": {
+          "@type": "string",
+          "@value": "InternetData"
+        },
+        "description": {
+          "@type": "string",
+          "@value": "A day for each address, on each Graylog node."
+        },
+        "configuration": {
+          "type": {
+            "@type": "string",
+            "@value": "guava_cache"
+          },
+          "max_size": {
+            "@type": "integer",
+            "@value": 100000
+          },
+          "expire_after_access": {
+            "@type": "long",
+            "@value": 0
+          },
+          "expire_after_write": {
+            "@type": "long",
+            "@value": 24
+          },
+          "expire_after_write_unit": {
+            "@type": "string",
+            "@value": "HOURS"
+          },
+          "ignore_null": {
+            "@type": "boolean",
+            "@value": false
+          }
+        }
+      },
+      "constraints": [
+        {
+          "type": "server-version",
+          "version": ">=7.0.0"
+        }
+      ]
+    },
+    {
+      "v": "1",
+      "type": {
+        "name": "lookup_table",
+        "version": "1"
+      },
+      "id": "3f7a4f5e-0b5c-4c9d-8f43-92b8f3b9a103",
+      "data": {
+        "_scope": {
+          "@type": "string",
+          "@value": "DEFAULT"
+        },
+        "name": {
+          "@type": "string",
+          "@value": "internetdata"
+        },
+        "title": {
+          "@type": "string",
+          "@value": "InternetData"
+        },
+        "description": {
+          "@type": "string",
+          "@value": "What InternetData knows of an address."
+        },
+        "cache_name": {
+          "@type": "string",
+          "@value": "3f7a4f5e-0b5c-4c9d-8f43-92b8f3b9a102"
+        },
+        "data_adapter_name": {
+          "@type": "string",
+          "@value": "3f7a4f5e-0b5c-4c9d-8f43-92b8f3b9a101"
+        },
+        "default_single_value": {
+          "@type": "string",
+          "@value": ""
+        },
+        "default_single_value_type": {
+          "@type": "string",
+          "@value": "NULL"
+        },
+        "default_multi_value": {
+          "@type": "string",
+          "@value": ""
+        },
+        "default_multi_value_type": {
+          "@type": "string",
+          "@value": "NULL"
+        }
+      },
+      "constraints": [
+        {
+          "type": "server-version",
+          "version": ">=7.0.0"
+        }
+      ]
+    },
+    {
+      "v": "1",
+      "type": {
+        "name": "pipeline_rule",
+        "version": "1"
+      },
+      "id": "3f7a4f5e-0b5c-4c9d-8f43-92b8f3b9a106",
+      "data": {
+        "title": {
+          "@type": "string",
+          "@value": "InternetData: source_ip"
+        },
+        "description": {
+          "@type": "string",
+          "@value": "Looks source_ip up with InternetData, and adds what it answers."
+        },
+        "source": {
+          "@type": "string",
+          "@value": "rule \"InternetData: source_ip\"\nwhen\n  has_field(\"source_ip\") &&\n  // What isn't an address reads as 0.0.0.0 here. A private address is nobody's to look up.\n  ! cidr_match(\"0.0.0.0/8\", to_ip($message.source_ip)) &&\n  ! cidr_match(\"10.0.0.0/8\", to_ip($message.source_ip)) &&\n  ! cidr_match(\"100.64.0.0/10\", to_ip($message.source_ip)) &&\n  ! cidr_match(\"127.0.0.0/8\", to_ip($message.source_ip)) &&\n  ! cidr_match(\"169.254.0.0/16\", to_ip($message.source_ip)) &&\n  ! cidr_match(\"172.16.0.0/12\", to_ip($message.source_ip)) &&\n  ! cidr_match(\"192.168.0.0/16\", to_ip($message.source_ip)) &&\n  ! cidr_match(\"224.0.0.0/3\", to_ip($message.source_ip)) &&\n  ! cidr_match(\"::/127\", to_ip($message.source_ip)) &&\n  ! cidr_match(\"fc00::/7\", to_ip($message.source_ip)) &&\n  ! cidr_match(\"fe80::/10\", to_ip($message.source_ip)) &&\n  ! cidr_match(\"ff00::/8\", to_ip($message.source_ip))\nthen\n  // A field your plan leaves out is null here, and set_field leaves a null or an empty value out of the message.\n  let found = lookup(\"internetdata\", to_string($message.source_ip));\n\n  // The fields and formats of Graylog's own Geo-Location processor.\n  set_field(\"source_geo_country_iso\", found.location.country);\n  set_field(\"source_geo_country\", found.location.country_name);\n  set_field(\"source_geo_region\", found.location.region);\n  set_field(\"source_geo_city\", found.location.city);\n  set_field(\"source_geo_timezone\", found.location.timezone);\n  let latitude = to_string(found.location.latitude, \"\");\n  let longitude = to_string(found.location.longitude, \"\");\n  set_field(\"source_geo_coordinates\", regex_replace(\"^,$\", concat(concat(latitude, \",\"), longitude), \"\"));\n  let city = to_string(found.location.city, \"\");\n  let country = to_string(found.location.country, \"\");\n  set_field(\"source_geo_name\", regex_replace(\"^, .*$\", concat(concat(city, \", \"), country), \"\"));\n  set_field(\"source_as_number\", found.asn.asn);\n  set_field(\"source_as_organization\", found.asn.name);\n\n  set_field(\"source_ip_as_type\", found.asn.type);\n  set_field(\"source_ip_hostname\", found.hostname);\n  set_field(\"source_ip_company\", found.company.name);\n  set_field(\"source_ip_company_domain\", found.company.domain);\n  set_field(\"source_ip_company_type\", found.company.type);\n  set_field(\"source_ip_abuse_email\", found.abuse.email);\n  set_field(\"source_ip_vpn\", found.is_vpn);\n  set_field(\"source_ip_vpn_provider\", found.vpn.provider);\n  set_field(\"source_ip_tor\", found.is_tor);\n  set_field(\"source_ip_relay\", found.is_relay);\n  set_field(\"source_ip_relay_provider\", found.relay.provider);\n  set_field(\"source_ip_hosting\", found.is_hosting);\n  set_field(\"source_ip_hosting_provider\", found.hosting.provider);\n  set_field(\"source_ip_residential_proxy\", found.is_resproxy);\n  set_field(\"source_ip_mobile_proxy\", found.is_mobproxy);\n  set_field(\"source_ip_datacenter_proxy\", found.is_dcproxy);\n  set_field(\"source_ip_isp_proxy\", found.is_ispproxy);\n  set_field(\"source_ip_public_proxy\", found.is_pubproxy);\nend\n"
+        }
+      },
+      "constraints": [
+        {
+          "type": "server-version",
+          "version": ">=7.0.0"
+        }
+      ]
+    },
+    {
+      "v": "1",
+      "type": {
+        "name": "pipeline_rule",
+        "version": "1"
+      },
+      "id": "3f7a4f5e-0b5c-4c9d-8f43-92b8f3b9a107",
+      "data": {
+        "title": {
+          "@type": "string",
+          "@value": "InternetData: destination_ip"
+        },
+        "description": {
+          "@type": "string",
+          "@value": "Looks destination_ip up with InternetData, and adds what it answers."
+        },
+        "source": {
+          "@type": "string",
+          "@value": "rule \"InternetData: destination_ip\"\nwhen\n  has_field(\"destination_ip\") &&\n  // What isn't an address reads as 0.0.0.0 here. A private address is nobody's to look up.\n  ! cidr_match(\"0.0.0.0/8\", to_ip($message.destination_ip)) &&\n  ! cidr_match(\"10.0.0.0/8\", to_ip($message.destination_ip)) &&\n  ! cidr_match(\"100.64.0.0/10\", to_ip($message.destination_ip)) &&\n  ! cidr_match(\"127.0.0.0/8\", to_ip($message.destination_ip)) &&\n  ! cidr_match(\"169.254.0.0/16\", to_ip($message.destination_ip)) &&\n  ! cidr_match(\"172.16.0.0/12\", to_ip($message.destination_ip)) &&\n  ! cidr_match(\"192.168.0.0/16\", to_ip($message.destination_ip)) &&\n  ! cidr_match(\"224.0.0.0/3\", to_ip($message.destination_ip)) &&\n  ! cidr_match(\"::/127\", to_ip($message.destination_ip)) &&\n  ! cidr_match(\"fc00::/7\", to_ip($message.destination_ip)) &&\n  ! cidr_match(\"fe80::/10\", to_ip($message.destination_ip)) &&\n  ! cidr_match(\"ff00::/8\", to_ip($message.destination_ip))\nthen\n  // A field your plan leaves out is null here, and set_field leaves a null or an empty value out of the message.\n  let found = lookup(\"internetdata\", to_string($message.destination_ip));\n\n  // The fields and formats of Graylog's own Geo-Location processor.\n  set_field(\"destination_geo_country_iso\", found.location.country);\n  set_field(\"destination_geo_country\", found.location.country_name);\n  set_field(\"destination_geo_region\", found.location.region);\n  set_field(\"destination_geo_city\", found.location.city);\n  set_field(\"destination_geo_timezone\", found.location.timezone);\n  let latitude = to_string(found.location.latitude, \"\");\n  let longitude = to_string(found.location.longitude, \"\");\n  set_field(\"destination_geo_coordinates\", regex_replace(\"^,$\", concat(concat(latitude, \",\"), longitude), \"\"));\n  let city = to_string(found.location.city, \"\");\n  let country = to_string(found.location.country, \"\");\n  set_field(\"destination_geo_name\", regex_replace(\"^, .*$\", concat(concat(city, \", \"), country), \"\"));\n  set_field(\"destination_as_number\", found.asn.asn);\n  set_field(\"destination_as_organization\", found.asn.name);\n\n  set_field(\"destination_ip_as_type\", found.asn.type);\n  set_field(\"destination_ip_hostname\", found.hostname);\n  set_field(\"destination_ip_company\", found.company.name);\n  set_field(\"destination_ip_company_domain\", found.company.domain);\n  set_field(\"destination_ip_company_type\", found.company.type);\n  set_field(\"destination_ip_abuse_email\", found.abuse.email);\n  set_field(\"destination_ip_vpn\", found.is_vpn);\n  set_field(\"destination_ip_vpn_provider\", found.vpn.provider);\n  set_field(\"destination_ip_tor\", found.is_tor);\n  set_field(\"destination_ip_relay\", found.is_relay);\n  set_field(\"destination_ip_relay_provider\", found.relay.provider);\n  set_field(\"destination_ip_hosting\", found.is_hosting);\n  set_field(\"destination_ip_hosting_provider\", found.hosting.provider);\n  set_field(\"destination_ip_residential_proxy\", found.is_resproxy);\n  set_field(\"destination_ip_mobile_proxy\", found.is_mobproxy);\n  set_field(\"destination_ip_datacenter_proxy\", found.is_dcproxy);\n  set_field(\"destination_ip_isp_proxy\", found.is_ispproxy);\n  set_field(\"destination_ip_public_proxy\", found.is_pubproxy);\nend\n"
+        }
+      },
+      "constraints": [
+        {
+          "type": "server-version",
+          "version": ">=7.0.0"
+        }
+      ]
+    },
+    {
+      "v": "1",
+      "type": {
+        "name": "pipeline",
+        "version": "1"
+      },
+      "id": "3f7a4f5e-0b5c-4c9d-8f43-92b8f3b9a105",
+      "data": {
+        "title": {
+          "@type": "string",
+          "@value": "InternetData"
+        },
+        "description": {
+          "@type": "string",
+          "@value": "Adds what InternetData knows of source_ip and destination_ip."
+        },
+        "source": {
+          "@type": "string",
+          "@value": "pipeline \"InternetData\"\nstage 0 match either\nrule \"InternetData: source_ip\";\nrule \"InternetData: destination_ip\";\nend"
+        },
+        "connected_streams": []
+      },
+      "constraints": [
+        {
+          "type": "server-version",
+          "version": ">=7.0.0"
+        }
+      ]
+    }
+  ]
+}

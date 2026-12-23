@@ -1,0 +1,54 @@
+rule "InternetData: @side@_ip"
+when
+  has_field("@side@_ip") &&
+  // What isn't an address reads as 0.0.0.0 here. A private address is nobody's to look up.
+  ! cidr_match("0.0.0.0/8", to_ip($message.@side@_ip)) &&
+  ! cidr_match("10.0.0.0/8", to_ip($message.@side@_ip)) &&
+  ! cidr_match("100.64.0.0/10", to_ip($message.@side@_ip)) &&
+  ! cidr_match("127.0.0.0/8", to_ip($message.@side@_ip)) &&
+  ! cidr_match("169.254.0.0/16", to_ip($message.@side@_ip)) &&
+  ! cidr_match("172.16.0.0/12", to_ip($message.@side@_ip)) &&
+  ! cidr_match("192.168.0.0/16", to_ip($message.@side@_ip)) &&
+  ! cidr_match("224.0.0.0/3", to_ip($message.@side@_ip)) &&
+  ! cidr_match("::/127", to_ip($message.@side@_ip)) &&
+  ! cidr_match("fc00::/7", to_ip($message.@side@_ip)) &&
+  ! cidr_match("fe80::/10", to_ip($message.@side@_ip)) &&
+  ! cidr_match("ff00::/8", to_ip($message.@side@_ip))
+then
+  // A field your plan leaves out is null here, and set_field leaves a null or an empty value out of the message.
+  let found = lookup("internetdata", to_string($message.@side@_ip));
+
+  // The fields and formats of Graylog's own Geo-Location processor.
+  set_field("@side@_geo_country_iso", found.location.country);
+  set_field("@side@_geo_country", found.location.country_name);
+  set_field("@side@_geo_region", found.location.region);
+  set_field("@side@_geo_city", found.location.city);
+  set_field("@side@_geo_timezone", found.location.timezone);
+  let latitude = to_string(found.location.latitude, "");
+  let longitude = to_string(found.location.longitude, "");
+  set_field("@side@_geo_coordinates", regex_replace("^,$", concat(concat(latitude, ","), longitude), ""));
+  let city = to_string(found.location.city, "");
+  let country = to_string(found.location.country, "");
+  set_field("@side@_geo_name", regex_replace("^, .*$", concat(concat(city, ", "), country), ""));
+  set_field("@side@_as_number", found.asn.asn);
+  set_field("@side@_as_organization", found.asn.name);
+
+  set_field("@side@_ip_as_type", found.asn.type);
+  set_field("@side@_ip_hostname", found.hostname);
+  set_field("@side@_ip_company", found.company.name);
+  set_field("@side@_ip_company_domain", found.company.domain);
+  set_field("@side@_ip_company_type", found.company.type);
+  set_field("@side@_ip_abuse_email", found.abuse.email);
+  set_field("@side@_ip_vpn", found.is_vpn);
+  set_field("@side@_ip_vpn_provider", found.vpn.provider);
+  set_field("@side@_ip_tor", found.is_tor);
+  set_field("@side@_ip_relay", found.is_relay);
+  set_field("@side@_ip_relay_provider", found.relay.provider);
+  set_field("@side@_ip_hosting", found.is_hosting);
+  set_field("@side@_ip_hosting_provider", found.hosting.provider);
+  set_field("@side@_ip_residential_proxy", found.is_resproxy);
+  set_field("@side@_ip_mobile_proxy", found.is_mobproxy);
+  set_field("@side@_ip_datacenter_proxy", found.is_dcproxy);
+  set_field("@side@_ip_isp_proxy", found.is_ispproxy);
+  set_field("@side@_ip_public_proxy", found.is_pubproxy);
+end

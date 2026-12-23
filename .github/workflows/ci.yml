@@ -1,0 +1,21 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  graylog:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        version: ['7.2.3', '7.0.16']
+    steps:
+      - uses: actions/checkout@v7
+      - name: content_pack.json is what scripts/build.mjs makes
+        run: node scripts/build.mjs && git diff --exit-code content_pack.json
+      - run: bash scripts/e2e.sh ${{ matrix.version }}
