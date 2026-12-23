@@ -99,6 +99,16 @@ await call('PUT', `system/lookup/adapters/${adapter.id}`, {
     custom_error_ttl_enabled: true,
     custom_error_ttl_unit: 'HOURS',
 });
+// Graylog starts the adapter again for that, and its table finds nothing until then.
+let probes = 0;
+let answered = 0;
+await until('the lookup table', 60, async () => {
+    const before = asked.length;
+    await call('GET', `system/lookup/tables/internetdata/query?key=192.0.2.${++probes}`);
+    answered = asked.length > before ? answered + 1 : 0;
+    return answered === 3;
+});
+asked.length = 0;
 const pipelines = await call('GET', 'system/pipelines/pipeline');
 const pipeline = pipelines.find((one) => one.title === 'InternetData');
 await call('POST', 'system/pipelines/connections/to_stream', {
