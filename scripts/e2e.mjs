@@ -90,6 +90,21 @@ const install = `system/content_packs/${pack.id}/${pack.rev}/installations`;
 // Graylog 7 takes the installation wrapped, for sharing what it makes, and Graylog 6 bare.
 await call('POST', install, { entity: request, share_request: null }).catch(() => call('POST', install, request));
 
+// Graylog starts an adapter in its own time, and its table finds nothing until then.
+let probes = 0;
+async function started() {
+    let answered = 0;
+    await until('the lookup table', 120, async () => {
+        const before = asked.length;
+        await call('GET', `system/lookup/tables/internetdata/query?key=192.0.2.${++probes}`);
+        answered = asked.length > before ? answered + 1 : 0;
+        return answered === 3;
+    });
+}
+// Before the change too, as whoever opens the page would find it: changed in the same second as the installation, the
+// adapter once answered nothing for a minute.
+await started();
+
 // The two steps the README gives: how long a failure is remembered, and the streams.
 const table = await call('GET', 'system/lookup/tables/internetdata?resolve=true');
 const adapter = Object.values(table.data_adapters)[0];
@@ -99,15 +114,7 @@ await call('PUT', `system/lookup/adapters/${adapter.id}`, {
     custom_error_ttl_enabled: true,
     custom_error_ttl_unit: 'HOURS',
 });
-// Graylog starts the adapter again for that, and its table finds nothing until then.
-let probes = 0;
-let answered = 0;
-await until('the lookup table', 60, async () => {
-    const before = asked.length;
-    await call('GET', `system/lookup/tables/internetdata/query?key=192.0.2.${++probes}`);
-    answered = asked.length > before ? answered + 1 : 0;
-    return answered === 3;
-});
+await started();
 asked.length = 0;
 const pipelines = await call('GET', 'system/pipelines/pipeline');
 const pipeline = pipelines.find((one) => one.title === 'InternetData');
