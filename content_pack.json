@@ -1,10 +1,10 @@
 {
   "v": "1",
   "id": "c0c2a7d4-6f0e-4b0a-9a53-5d1c0e7b1f10",
-  "rev": 1,
+  "rev": 2,
   "name": "InternetData IP enrichment",
   "summary": "Adds what InternetData knows of source_ip and destination_ip to your messages.",
-  "description": "Looks up `source_ip` and `destination_ip` with the [InternetData](https://internetdata.io) API, once a day for\neach address, and adds where the address is, its network and company, its abuse contact, and whether it's a\nVPN, a proxy, a Tor node, a privacy relay or hosting. The location and the network go into the fields that\nGraylog's own Geo-Location processor writes.\n\nAfter you install it, set the data adapter's **Custom Error TTL**, and connect the\n**InternetData** pipeline to your streams. Nothing is looked up before that.\n\nVersion 1.0.0. Your plan decides which fields are answered:\nsee https://github.com/internetdata/graylog-plugin.",
+  "description": "Looks up `source_ip` and `destination_ip` with the [InternetData](https://internetdata.io) API, once a day for\neach address, and adds where the address is, its network and company, its abuse contact, and whether it's a\nVPN, a proxy, a Tor node, a privacy relay or hosting. The location and the network go into the fields that\nGraylog's own Geo-Location processor writes.\n\nAfter you install it, set the data adapter's **Custom Error TTL**, and connect the\n**InternetData** pipeline to your streams. Nothing is looked up before that.\n\nVersion 1.0.1. Your plan decides which fields are answered:\nsee https://github.com/internetdata/graylog-plugin.",
   "vendor": "InternetData",
   "url": "https://github.com/internetdata/graylog-plugin",
   "parameters": [
@@ -25,7 +25,7 @@
       },
       "id": "3f7a4f5e-0b5c-4c9d-8f43-92b8f3b9a104",
       "data": {
-        "id": "3f7a4f5e-0b5c-4c9d-8f43-92b8f3b90001",
+        "id": "3f7a4f5e-0b5c-4c9d-8f43-92b8f3b90002",
         "type": "regex",
         "title": "InternetData API",
         "value": "^https://api\\.internetdata\\.io/[^/?#]+$"
@@ -80,7 +80,7 @@
           },
           "user_agent": {
             "@type": "string",
-            "@value": "internetdata-graylog/1.0.0"
+            "@value": "internetdata-graylog/1.0.1"
           },
           "headers": {
             "X-Api-Key": {

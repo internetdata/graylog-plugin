@@ -13,8 +13,8 @@ const brand = {
     site: 'https://internetdata.io',
     api: 'https://api.internetdata.io',
     console: 'https://app.internetdata.io',
-    version: '1.0.0',
-    rev: 1,
+    version: '1.0.1',
+    rev: 2,
     pack: 'c0c2a7d4-6f0e-4b0a-9a53-5d1c0e7b1f10',
     entities: {
         adapter: '3f7a4f5e-0b5c-4c9d-8f43-92b8f3b9a101',
