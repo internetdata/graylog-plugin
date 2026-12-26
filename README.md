@@ -51,7 +51,7 @@ Search for them as for any other: `source_ip_tor:true`, or `source_as_number:393
 
 ## Upgrading, and another key
 
-Graylog doesn't upgrade a content pack in place, and refuses a second installation beside the first. Uninstall the one you have, on its page under **System** > **Content Packs**, then upload and install the new one, and do steps 4 and 5 again.
+Graylog doesn't upgrade a content pack in place, and refuses a second installation beside the first. Uninstall the one you have, on its page under **System** > **Content Packs**, then upload and install the new one, and do steps 4 and 5 again. Uninstalling removes the pipeline too, so add any rule you copied for another field to the new one's first stage.
 
 From 1.0.0 to 1.0.1, `source_as_number` and `destination_as_number` change from a number to text, which is what Graylog's own processor writes. An index that has them as numbers keeps them so, and a chart over both kinds can fail. The next index has text alone: to start it at once, use **System** > **Indices**, your index set, **Maintenance** > **Rotate active write index**.
 
