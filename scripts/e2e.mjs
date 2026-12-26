@@ -160,7 +160,7 @@ assert.deepEqual(added(await message('a VPN', { source_ip: '185.65.134.1', desti
     source_geo_timezone: 'Europe/Berlin',
     source_geo_coordinates: '50.11092,8.68213',
     source_geo_name: 'Frankfurt am Main, DE',
-    source_as_number: 64497,
+    source_as_number: '64497',
     source_as_organization: 'Example Hosting',
     source_ip_as_type: 'hosting',
     source_ip_hostname: 'vpn.example.net',
@@ -185,13 +185,13 @@ assert.deepEqual(added(await message('a free key', { destination_ip: '81.2.69.14
     destination_geo_country_iso: 'NL',
     destination_geo_country: 'The Netherlands',
     destination_geo_timezone: 'Europe/Amsterdam',
-    destination_as_number: 64498,
+    destination_as_number: '64498',
     destination_as_organization: 'Example Telecom',
     destination_ip_tor: false,
     destination_ip_relay: false,
 });
 assert.equal((await message('IPv6', { source_ip: '2606:4700::1111' })).source_ip_tor, true);
-assert.equal((await found('source_ip_vpn:true AND source_as_number:[64496 TO 64497]')).message, 'a VPN');
+assert.equal((await found('source_ip_vpn:true AND source_as_number:64497')).message, 'a VPN');
 
 // Nothing but the address goes out, once for each, and none for one that is private or no address.
 for (const source_ip of [
@@ -207,6 +207,9 @@ for (const source_ip of [
     '::1',
     'fd00::1',
     '2001:db8::7',
+    'fec0::1',
+    '64:ff9b:1::a00:1',
+    '3fff::1',
     'nonsense',
     '',
 ]) {
@@ -274,8 +277,13 @@ const refused = await call('POST', beside, { entity: request, share_request: nul
 assert.equal(refused, true, 'a second installation went through: the README says to uninstall first');
 answers['9.9.9.9'] = answers['185.65.134.1'];
 assert.equal((await message('after it', { source_ip: '9.9.9.9' })).source_ip_vpn, true);
+// An IPv4 address whose first bits are those of 3fff::/20.
+answers['63.255.0.1'] = answers['185.65.134.1'];
+assert.equal((await message('alike', { source_ip: '63.255.0.1' })).source_ip_vpn, true);
 
 const installed = (await call('GET', `system/content_packs/${pack.id}/installations`)).installations[0];
+// What the README says of who can read the key.
+assert.ok(JSON.stringify(installed).includes('test-key'), 'the installation shows the key');
 await call('DELETE', `system/content_packs/${pack.id}/installations/${installed._id}`);
 assert.equal(
     (await call('GET', 'system/pipelines/pipeline')).some((one) => one.title === 'InternetData'),

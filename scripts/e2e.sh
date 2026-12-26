@@ -11,7 +11,7 @@ work="$(mktemp -d)"
 name="internetdata-graylog-$$"
 
 stop() {
-    docker ps -aq --filter "network=$name" | xargs -r docker rm -f > /dev/null
+    docker ps -aq --filter "network=$name" | xargs -r docker rm -f > /dev/null 2>&1 || true
     docker network rm "$name" > /dev/null 2>&1 || true
 }
 trap 'stop; rm -rf "$work"' EXIT

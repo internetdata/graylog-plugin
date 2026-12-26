@@ -15,12 +15,15 @@ when
   ! cidr_match("198.51.100.0/24", to_ip($message.@side@_ip)) &&
   ! cidr_match("203.0.113.0/24", to_ip($message.@side@_ip)) &&
   ! cidr_match("224.0.0.0/3", to_ip($message.@side@_ip)) &&
-  ! cidr_match("::/127", to_ip($message.@side@_ip)) &&
-  ! cidr_match("100::/64", to_ip($message.@side@_ip)) &&
-  ! cidr_match("2001:db8::/32", to_ip($message.@side@_ip)) &&
-  ! cidr_match("fc00::/7", to_ip($message.@side@_ip)) &&
-  ! cidr_match("fe80::/10", to_ip($message.@side@_ip)) &&
-  ! cidr_match("ff00::/8", to_ip($message.@side@_ip))
+  // Every IPv6 address given out so far is in 2000::/3, and these are the rest. Asked of IPv6 alone: Graylog holds an IPv4
+  // address to them by its first bits, and would take 185.65.134.1 for one in 8000::/1.
+  ! (contains(to_string(to_ip($message.@side@_ip)), ":") && (
+    cidr_match("::/3", to_ip($message.@side@_ip)) ||
+    cidr_match("4000::/2", to_ip($message.@side@_ip)) ||
+    cidr_match("8000::/1", to_ip($message.@side@_ip)) ||
+    cidr_match("2001:db8::/32", to_ip($message.@side@_ip)) ||
+    cidr_match("3fff::/20", to_ip($message.@side@_ip))
+  ))
 then
   // A field your plan leaves out is null here, and set_field leaves a null or an empty value out of the message.
   let found = lookup("internetdata", to_string($message.@side@_ip));
@@ -37,7 +40,8 @@ then
   let city = to_string(found.location.city, "");
   let country = to_string(found.location.country, "");
   set_field("@side@_geo_name", regex_replace("^, .*$", concat(concat(city, ", "), country), ""));
-  set_field("@side@_as_number", found.asn.asn);
+  // As text, which the processor writes too: an index keeps the kind of value a field had first.
+  set_field("@side@_as_number", to_string(found.asn.asn, ""));
   set_field("@side@_as_organization", found.asn.name);
 
   set_field("@side@_ip_as_type", found.asn.type);

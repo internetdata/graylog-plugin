@@ -47,13 +47,15 @@ The [pricing page](https://internetdata.io/pricing?utm_source=readme&utm_medium=
 
 Search for them as for any other: `source_ip_tor:true`, or `source_as_number:39351 AND NOT source_geo_country_iso:NL`.
 
-**To enrich another field**, open the rule **InternetData: source_ip**, copy it, and change `source_ip` in it to your field and the names it sets to yours. Then add the copy to the pipeline's first stage.
+**To enrich another field**, such as `client_ip`, copy the rule **InternetData: source_ip** and change every `source_` in it to `client_`, its name's included. Then add the copy to the pipeline's first stage. The answers are in `client_geo_country`, `client_ip_vpn` and so on.
 
 ## Upgrading, and another key
 
 Graylog doesn't upgrade a content pack in place, and refuses a second installation beside the first. Uninstall the one you have, on its page under **System** > **Content Packs**, then upload and install the new one, and do steps 4 and 5 again.
 
-To change the key alone, edit the **InternetData** data adapter, where it is the value of the `X-Api-Key` header.
+From 1.0.0 to 1.0.1, `source_as_number` and `destination_as_number` change from a number to text, which is what Graylog's own processor writes. An index that has them as numbers keeps them so, and a chart over both kinds can fail. The next index has text alone: to start it at once, use **System** > **Indices**, your index set, **Maintenance** > **Rotate active write index**.
+
+To change the key alone, edit the **InternetData** data adapter, where it is the value of the `X-Api-Key` header. Then delete the old key in the console, since Graylog's record of the installation goes on showing it.
 
 ## Costs and failures
 
@@ -63,7 +65,7 @@ A new address holds up the message that brings it until the API answers, and a k
 
 ## What it sends
 
-The address and your API key, to `https://api.internetdata.io`. Nothing else of the message leaves Graylog. The key is stored in the data adapter, where whoever may read that adapter can see it.
+The address and your API key, to `https://api.internetdata.io`. Nothing else of the message leaves Graylog. Graylog keeps the key in the data adapter and in its record of the installation, and whoever may open either can read it.
 
 ## From a database instead
 
@@ -92,7 +94,7 @@ when
   has_field("source_ip")
 then
   let network = lookup("internetdata-asn", to_string($message.source_ip));
-  set_field("source_as_number", network.asn_numeric);
+  set_field("source_as_number", to_string(network.asn_numeric, ""));
   set_field("source_as_organization", network.name);
   set_field("source_ip_as_type", network.type);
 end

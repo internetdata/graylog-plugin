@@ -18,6 +18,8 @@ jobs:
         run: |
           grep -qxF "    version: '${GITHUB_REF_NAME#v}'," scripts/build.mjs ||
             { echo "${GITHUB_REF_NAME} is not scripts/build.mjs's version" >&2; exit 1; }
+      - name: The pack is the one the rule makes
+        run: node scripts/build.mjs && git diff --exit-code content_pack.json
       - name: GitHub Release from CHANGELOG.md
         env:
           GH_TOKEN: ${{ github.token }}
